@@ -1,9 +1,9 @@
 // The main component. It loads the MBTA data, and shows:
 //   - a black bar at the top with the title and the tabs
 //   - the map, filling the rest of the screen
-//   - a panel floating over the map for the other tabs
+//   - a panel floating over the map when a tab is open
 //
-// Switching tabs only changes the `view` state, so React re-draws part of the
+// Clicking a tab only changes the `view` state, so React re-draws part of the
 // page without reloading the browser. That's what makes this a single page app.
 import { useState, useEffect } from 'react'
 import { AppBar, Toolbar, Typography, Button, Paper, Switch, FormControlLabel, Alert, Fade } from '@mui/material'
@@ -16,7 +16,6 @@ import charlieLogo from '../images/Charlie.png' // importing an image gives us i
 
 // The tabs in the top bar. `value` is what gets saved in the `view` state.
 const TABS = [
-  { value: 'map', label: 'Live Map' },
   { value: 'alerts', label: 'Service Alerts' },
   { value: 'chart', label: 'Line Analytics' },
   { value: 'commute', label: 'My Commute' },
@@ -25,8 +24,8 @@ const TABS = [
 function App() {
   // useState gives us a value plus a function to change it.
   // Whenever a value changes, React re-draws the page.
-  const [view, setView] = useState('map') // which tab is showing
-  const [panel, setPanel] = useState('alerts') // the last panel tab opened (see openTab below)
+  const [view, setView] = useState('none')     // which tab is open ('none' = just the map)
+  const [panel, setPanel] = useState('alerts') // the last tab opened (see openTab below)
   const [vehicles, setVehicles] = useState([])
   const [alerts, setAlerts] = useState([])
   const [routeLines, setRouteLines] = useState([]) // track shapes drawn on the map
@@ -36,11 +35,13 @@ function App() {
   const [autoRefresh, setAutoRefresh] = useState(false)
 
   // Runs when a tab is clicked.
-  // We also remember the last panel tab, so when you go back to Live Map,
-  // the panel can fade out with its content still showing.
+  // Clicking the tab that's already open closes it, leaving just the map.
+  // `panel` remembers the last tab, so the panel can fade out with its content still showing.
   function openTab(tabValue) {
-    setView(tabValue)
-    if (tabValue !== 'map') {
+    if (view === tabValue) {
+      setView('none')
+    } else {
+      setView(tabValue)
       setPanel(tabValue)
     }
   }
@@ -96,7 +97,7 @@ function App() {
             <Typography variant="h6">Where's Charlie?</Typography>
           </div>
 
-          {/* One button per tab. The selected tab gets a gray background.
+          {/* One button per tab. The open tab gets a gray background. Click it again to close it.
               TABS.map(...) goes through the list and makes one Button for each tab.
               key gives each item a unique id, which React needs for lists.
               `a ? b : c` means: if a is true, use b, otherwise use c. */}
@@ -118,14 +119,14 @@ function App() {
 
       {/* Everything under the top bar */}
       <div className="map-area">
-        {/* The map and its line filters are always showing, on every tab */}
+        {/* The map and its line filters are always showing */}
         <MapView vehicles={vehicles} routeLines={routeLines} />
 
-        {/* The other tabs open a panel floating over the left side of the map.
+        {/* An open tab shows as a panel floating over the left side of the map.
             MUI's Fade fades the panel in when `in` is true, and out when it's false.
             unmountOnExit removes the panel from the page once it has faded out.
             `condition && <X />` means: only show X when the condition is true. */}
-        <Fade in={view !== 'map'} timeout={250} unmountOnExit>
+        <Fade in={view !== 'none'} timeout={250} unmountOnExit>
           <Paper className="panel">
             {panel === 'alerts' && <AlertsView alerts={alerts} />}
             {panel === 'chart' && <ChartView vehicles={vehicles} />}
