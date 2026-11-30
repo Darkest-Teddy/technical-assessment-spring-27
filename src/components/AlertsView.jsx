@@ -1,19 +1,25 @@
-// Service Alerts tab: a search box and a list of active alerts.
+// Service Alerts tab: a search box, a "Serious only" switch, and the list of alerts.
 import { useState } from 'react'
-import { Typography, TextField, Chip } from '@mui/material'
+import { Typography, TextField, Chip, Switch, FormControlLabel } from '@mui/material'
 
 function AlertsView({ alerts }) {
   const [search, setSearch] = useState('')
+  const [seriousOnly, setSeriousOnly] = useState(false)
 
-  // Keep alerts whose lines or message contain the search text.
-  // toLowerCase() on both sides makes the search ignore capital letters.
+  // Decide which alerts to show. For each alert `a`:
+  //   1. If "Serious only" is on, hide anything below 7 out of 10.
+  //   2. Keep it if its lines or message contain the search text.
+  //      toLowerCase() on both sides makes the search ignore capital letters.
   const query = search.toLowerCase()
-  const shownAlerts = alerts.filter(
-    (a) => a.lines.toLowerCase().includes(query) || a.header.toLowerCase().includes(query)
-  )
+  const shownAlerts = alerts.filter((a) => {
+    if (seriousOnly && a.severity < 7) {
+      return false
+    }
+    return a.lines.toLowerCase().includes(query) || a.header.toLowerCase().includes(query)
+  })
 
   return (
-    <div>
+    <div className="fade-in">
       <Typography variant="h6">Service Alerts</Typography>
       <TextField
         label="Search by line or stop"
@@ -21,6 +27,10 @@ function AlertsView({ alerts }) {
         fullWidth
         value={search}
         onChange={(e) => setSearch(e.target.value)}
+      />
+      <FormControlLabel
+        control={<Switch checked={seriousOnly} onChange={(e) => setSeriousOnly(e.target.checked)} />}
+        label="Serious only (7+)"
       />
       <p>{shownAlerts.length} alerts</p>
 

@@ -1,4 +1,4 @@
-/* Layout styles. Colors, fonts, and buttons come from Material UI (see theme.js). */
+/* Layout styles. Colors, fonts, and buttons come from Material UI (see the theme in main.jsx). */
 
 /* The whole screen: the top bar, then the map area under it */
 .page {
@@ -13,9 +13,16 @@
   margin-right: 10px;
 }
 
+/* The left side (logo + title) and the empty right side of the top bar.
+   flex: 1 makes both sides the same width, so the tabs end up exactly in the middle. */
+.side {
+  flex: 1;
+  display: flex;
+  align-items: center;
+}
+
 /* The tabs, in the middle of the top bar */
 .tabs {
-  margin: 0 auto;
   display: flex;
   gap: 8px;
   overflow-x: auto; /* scroll sideways on narrow phone screens */
@@ -52,9 +59,9 @@
 }
 
 .panel {
-  top: 12px;
+  top: 60px; /* just below the line filter chips */
   left: 12px;
-  max-height: calc(100% - 82px); /* only as tall as what's inside, but leaves room for the refresh controls */
+  max-height: calc(100% - 130px); /* only as tall as what's inside, but leaves room for the chips and refresh controls */
   width: 400px;
   max-width: calc(100% - 24px);
   padding: 16px;
@@ -85,10 +92,16 @@
   transform: translateX(-50%); /* shifts it back by half its width, so it's centered */
 }
 
-/* Phone screens: hide the description so it doesn't cover the line filters */
+/* Phone screens: hide the description so it doesn't cover the line filters,
+   and start the panel lower, because the chips wrap onto more rows */
 @media (max-width: 700px) {
   .about {
     display: none;
+  }
+
+  .panel {
+    top: 110px;
+    max-height: calc(100% - 180px);
   }
 }
 

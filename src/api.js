@@ -139,9 +139,7 @@ export async function fetchVehicles() {
       color: color,
       direction: directionName + ' to ' + destination, // e.g. "West to Heath Street"
       status: getStatusText(vehicle.attributes.current_status), // e.g. "Arriving"
-      // The stop is the next stop if the train is moving, or where it is if it's stopped
-      stopped: vehicle.attributes.current_status === 'STOPPED_AT', // true or false
-      stopName: stopName,
+      stopName: stopName, // the next stop, or the station it's stopped at
     })
   }
   return vehicles
@@ -177,29 +175,37 @@ export async function fetchAlerts() {
   return alerts
 }
 
-// The subway lines we draw on the map, and their colors.
-// `routes` goes in the URL. The Green Line is four routes (B, C, D, E).
-const SUBWAY_LINES = [
+// The lines we draw on the map, and their colors.
+// `routes` goes in the URL. The Green Line is four routes (B, C, D, E),
+// and the Commuter Rail is thirteen.
+const MAP_LINES = [
   { line: 'Red', routes: 'Red', color: '#DA291C' },
   { line: 'Mattapan', routes: 'Mattapan', color: '#E5A800' },
   { line: 'Orange', routes: 'Orange', color: '#ED8B00' },
   { line: 'Blue', routes: 'Blue', color: '#003DA5' },
   { line: 'Green', routes: 'Green-B,Green-C,Green-D,Green-E', color: '#00843D' },
+  {
+    line: 'Commuter Rail',
+    routes:
+      'CR-Fairmount,CR-NewBedford,CR-Fitchburg,CR-Worcester,CR-Franklin,CR-Greenbush,CR-Haverhill,' +
+      'CR-Kingston,CR-Lowell,CR-Needham,CR-Newburyport,CR-Providence,CR-Foxboro',
+    color: '#80276C',
+  },
 ]
 
-// Gets the track shapes for each subway line from /shapes, so the map can draw them.
+// Gets the track shapes for each line from /shapes, so the map can draw them.
 export async function fetchRouteLines() {
   const routeLines = []
 
   // One request per line. A line has several shapes (branches, directions, short trips).
-  for (const subwayLine of SUBWAY_LINES) {
-    const json = await getJson('/shapes?filter[route]=' + subwayLine.routes)
+  for (const mapLine of MAP_LINES) {
+    const json = await getJson('/shapes?filter[route]=' + mapLine.routes)
 
     for (const shape of json.data) {
       routeLines.push({
         id: shape.id,
-        line: subwayLine.line,
-        color: subwayLine.color,
+        line: mapLine.line,
+        color: mapLine.color,
         // The shape's path comes squeezed into one short string (an "encoded polyline").
         // polyline.decode() turns it into a list of points: [[lat, lng], [lat, lng], ...]
         points: polyline.decode(shape.attributes.polyline),

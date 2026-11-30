@@ -6,7 +6,7 @@
 // Switching tabs only changes the `view` state, so React re-draws part of the
 // page without reloading the browser. That's what makes this a single page app.
 import { useState, useEffect } from 'react'
-import { AppBar, Toolbar, Typography, Button, Paper, Switch, FormControlLabel, Alert } from '@mui/material'
+import { AppBar, Toolbar, Typography, Button, Paper, Switch, FormControlLabel, Alert, Fade } from '@mui/material'
 import { fetchVehicles, fetchAlerts, fetchRouteLines } from './api.js'
 import MapView from './components/MapView.jsx'
 import AlertsView from './components/AlertsView.jsx'
@@ -26,6 +26,7 @@ function App() {
   // useState gives us a value plus a function to change it.
   // Whenever a value changes, React re-draws the page.
   const [view, setView] = useState('map') // which tab is showing
+  const [panel, setPanel] = useState('alerts') // the last panel tab opened (see openTab below)
   const [vehicles, setVehicles] = useState([])
   const [alerts, setAlerts] = useState([])
   const [routeLines, setRouteLines] = useState([]) // track shapes drawn on the map
@@ -33,6 +34,16 @@ function App() {
   const [error, setError] = useState('')
   const [lastUpdated, setLastUpdated] = useState('')
   const [autoRefresh, setAutoRefresh] = useState(false)
+
+  // Runs when a tab is clicked.
+  // We also remember the last panel tab, so when you go back to Live Map,
+  // the panel can fade out with its content still showing.
+  function openTab(tabValue) {
+    setView(tabValue)
+    if (tabValue !== 'map') {
+      setPanel(tabValue)
+    }
+  }
 
   // Gets the trains and alerts, then saves them.
   async function loadData() {
@@ -78,8 +89,12 @@ function App() {
       {/* The black bar at the top */}
       <AppBar position="static" sx={{ bgcolor: 'black' }}>
         <Toolbar>
-          <img src={charlieLogo} alt="Charlie logo" className="logo" />
-          <Typography variant="h6">Where's Charlie?</Typography>
+          {/* The logo and title on the left. An equal-width empty spacer on the right
+              (below the tabs) keeps the tabs exactly in the middle. */}
+          <div className="side">
+            <img src={charlieLogo} alt="Charlie logo" className="logo" />
+            <Typography variant="h6">Where's Charlie?</Typography>
+          </div>
 
           {/* One button per tab. The selected tab gets a gray background.
               TABS.map(...) goes through the list and makes one Button for each tab.
@@ -89,30 +104,34 @@ function App() {
             {TABS.map((tab) => (
               <Button
                 key={tab.value}
-                onClick={() => setView(tab.value)}
+                onClick={() => openTab(tab.value)}
                 sx={{ color: 'white', bgcolor: view === tab.value ? '#444' : 'transparent' }}
               >
                 {tab.label}
               </Button>
             ))}
           </div>
+
+          <div className="side" />
         </Toolbar>
       </AppBar>
 
       {/* Everything under the top bar */}
       <div className="map-area">
-        {/* The map is always showing. Its line filters only show on the Live Map tab. */}
-        <MapView vehicles={vehicles} routeLines={routeLines} showFilters={view === 'map'} />
+        {/* The map and its line filters are always showing, on every tab */}
+        <MapView vehicles={vehicles} routeLines={routeLines} />
 
         {/* The other tabs open a panel floating over the left side of the map.
-            `condition && (...)` means: only show this when the condition is true. */}
-        {view !== 'map' && (
-          <Paper className="panel fade-in">
-            {view === 'alerts' && <AlertsView alerts={alerts} />}
-            {view === 'chart' && <ChartView vehicles={vehicles} />}
-            {view === 'commute' && <MyCommuteView />}
+            MUI's Fade fades the panel in when `in` is true, and out when it's false.
+            unmountOnExit removes the panel from the page once it has faded out.
+            `condition && <X />` means: only show X when the condition is true. */}
+        <Fade in={view !== 'map'} timeout={250} unmountOnExit>
+          <Paper className="panel">
+            {panel === 'alerts' && <AlertsView alerts={alerts} />}
+            {panel === 'chart' && <ChartView vehicles={vehicles} />}
+            {panel === 'commute' && <MyCommuteView />}
           </Paper>
-        )}
+        </Fade>
 
         {/* Refresh controls in the bottom-left corner.
             In onChange, `e` is the event: e.target is the switch, e.target.checked is on/off. */}

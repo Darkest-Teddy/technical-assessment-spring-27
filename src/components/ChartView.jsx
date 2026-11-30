@@ -18,7 +18,7 @@ function ChartView({ vehicles }) {
   const data = Object.values(counts)
 
   return (
-    <div>
+    <div className="fade-in">
       <Typography variant="h6">Active vehicles per line</Typography>
 
       {/* ResponsiveContainer makes the chart as wide as the panel.

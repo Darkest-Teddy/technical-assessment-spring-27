@@ -15,18 +15,20 @@ const LINES = [
   { name: 'Commuter Rail', color: '#80276C' },
 ]
 
-// Props are the values App.jsx passes in: <MapView vehicles={...} routeLines={...} showFilters={...} />
+// Props are the values App.jsx passes in: <MapView vehicles={...} routeLines={...} />
 // The { } in the line below pulls each one out into its own variable.
-function MapView({ vehicles, routeLines, showFilters }) {
+function MapView({ vehicles, routeLines }) {
   const [lineFilter, setLineFilter] = useState('All')
 
-  // Keep only the trains and tracks on the chosen line (or all of them).
+  // Start by showing everything. If a line is chosen, keep only that line's trains and tracks.
   // .filter() keeps the items where the check is true. `(v) => v.line === lineFilter`
   // is a short function: "for each train v, is it on the chosen line?"
-  const shownVehicles =
-    lineFilter === 'All' ? vehicles : vehicles.filter((v) => v.line === lineFilter)
-  const shownLines =
-    lineFilter === 'All' ? routeLines : routeLines.filter((r) => r.line === lineFilter)
+  let shownVehicles = vehicles
+  let shownLines = routeLines
+  if (lineFilter !== 'All') {
+    shownVehicles = vehicles.filter((v) => v.line === lineFilter)
+    shownLines = routeLines.filter((r) => r.line === lineFilter)
+  }
 
   // <> and </> group the filters and the map together without adding an extra tag
   return (
@@ -34,24 +36,22 @@ function MapView({ vehicles, routeLines, showFilters }) {
       {/* Line filters: one chip per line, in that line's color, floating right on the map.
           The selected chip gets a white outline. boxShadow adds a small shadow so the
           chips stand out from the map. */}
-      {showFilters && (
-        <div className="filters">
-          {LINES.map((line) => (
-            <Chip
-              key={line.name}
-              label={line.name}
-              onClick={() => setLineFilter(line.name)}
-              sx={{
-                bgcolor: line.color,
-                color: 'white',
-                boxShadow: 2,
-                border: line.name === lineFilter ? '2px solid white' : '2px solid transparent',
-                '&:hover': { bgcolor: line.color }, // keep the color when the mouse is over it
-              }}
-            />
-          ))}
-        </div>
-      )}
+      <div className="filters">
+        {LINES.map((line) => (
+          <Chip
+            key={line.name}
+            label={line.name}
+            onClick={() => setLineFilter(line.name)}
+            sx={{
+              bgcolor: line.color,
+              color: 'white',
+              boxShadow: 2,
+              border: line.name === lineFilter ? '2px solid white' : '2px solid transparent',
+              '&:hover': { bgcolor: line.color }, // keep the color when the mouse is over it
+            }}
+          />
+        ))}
+      </div>
 
       {/* center is [latitude, longitude] for downtown Boston.
           zoomControl={false} + <ZoomControl> moves the zoom buttons to the bottom-right. */}
@@ -85,8 +85,7 @@ function MapView({ vehicles, routeLines, showFilters }) {
               <br />
               <strong>Status:</strong> {v.status}
               <br />
-              {/* If the train is stopped, its stop is where it is now, not the next one */}
-              <strong>{v.stopped ? 'Current stop:' : 'Next stop:'}</strong> {v.stopName}
+              <strong>Stop:</strong> {v.stopName}
             </Popup>
           </CircleMarker>
         ))}

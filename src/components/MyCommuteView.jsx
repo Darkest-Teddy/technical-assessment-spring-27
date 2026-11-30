@@ -1,14 +1,14 @@
 // My Commute tab: save your stops to the database, and see the next trains at each one.
 // The database requests themselves are in database.js.
 import { useState, useEffect } from 'react'
-import { Typography, TextField, MenuItem, Button, Alert } from '@mui/material'
+import { Typography, TextField, Autocomplete, Button, Alert } from '@mui/material'
 import { databaseReady, getAllStops, getSavedStops, saveStop, deleteSavedStop } from '../database.js'
 import CommuteStop from './CommuteStop.jsx'
 
 function MyCommuteView() {
-  const [allStops, setAllStops] = useState([])     // every station, for the dropdown
-  const [savedStops, setSavedStops] = useState([]) // the stops the user saved
-  const [stopId, setStopId] = useState('')         // the station picked in the dropdown
+  const [allStops, setAllStops] = useState([])         // every station, for the search box
+  const [savedStops, setSavedStops] = useState([])     // the stops the user saved
+  const [selectedStop, setSelectedStop] = useState(null) // the station picked in the search box (null = none yet)
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
 
@@ -39,13 +39,13 @@ function MyCommuteView() {
   // Runs when the form is submitted.
   async function addStop(e) {
     e.preventDefault() // stops the browser from reloading the page
-    if (stopId === '') {
+    if (selectedStop === null) {
       return // nothing picked yet
     }
     try {
-      await saveStop(stopId, note.trim())
+      await saveStop(selectedStop.id, note.trim())
       // Clear the form, then reload the list so the new stop shows up
-      setStopId('')
+      setSelectedStop(null)
       setNote('')
       loadSavedStops()
     } catch (err) {
@@ -68,18 +68,26 @@ function MyCommuteView() {
   }
 
   return (
-    <div>
+    <div className="fade-in">
       <Typography variant="h6">My Commute</Typography>
 
       <form onSubmit={addStop} className="form">
-        {/* A dropdown, so you can only pick a real station */}
-        <TextField select label="Stop" size="small" value={stopId} onChange={(e) => setStopId(e.target.value)}>
-          {allStops.map((stop) => (
-            <MenuItem key={stop.id} value={stop.id}>
-              {stop.name}
-            </MenuItem>
-          ))}
-        </TextField>
+        {/* A search box: type a station name and a short list of matches appears under it.
+            You can only pick a real station from the list.
+              options          the list to search through (every station)
+              getOptionLabel   what to show for each station (its name)
+              onChange         runs when a station is picked; `stop` is that station (or null if cleared)
+              renderInput      draws the text box. {...params} passes along the settings
+                               Autocomplete needs to make the box work.
+              slotProps        gives the list of matches our fade-in class, so it fades in when it opens */}
+        <Autocomplete
+          options={allStops}
+          getOptionLabel={(stop) => stop.name}
+          value={selectedStop}
+          onChange={(event, stop) => setSelectedStop(stop)}
+          renderInput={(params) => <TextField {...params} label="Search for a stop" size="small" />}
+          slotProps={{ paper: { className: 'fade-in' } }}
+        />
         <TextField label="Note (optional)" size="small" value={note} onChange={(e) => setNote(e.target.value)} />
         <Button type="submit" variant="contained">
           Save stop
